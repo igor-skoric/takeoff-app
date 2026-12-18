@@ -1,0 +1,42 @@
+# Secrets and local env
+.env
+.env.local
+.env.*.local
+!.env.example
+.local-admin.txt
+
+
+# Local Apidog scrape artifacts (may contain session cookies)
+scripts/_apidog_extract/
+scripts/_apidog_gate.html
+scripts/_apidog_prepare.js
+
+# Python / Django
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+*.sqlite3
+db.sqlite3
+
+# Static / media collected at deploy
+staticfiles/
+media/
+
+# IDE / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Test / coverage
+.coverage
+htmlcov/
+.pytest_cache/
+.mypy_cache/

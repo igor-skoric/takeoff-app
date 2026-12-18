@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Log in — Takeoff{% endblock %}
+{% block content %}
+  <h1 style="margin-top:0;">Log in</h1>
+  <p class="muted">Only a superuser account can sign in.</p>
+  {% if form.errors %}
+    <p class="msg-error">Invalid username or password.</p>
+  {% endif %}
+  <form method="post" action="{% url 'login' %}" class="filters" style="max-width:28rem; display:grid; gap:0.75rem;">
+    {% csrf_token %}
+    <label>Username
+      <input type="text" name="username" autofocus required>
+    </label>
+    <label>Password
+      <input type="password" name="password" required>
+    </label>
+    <input type="hidden" name="next" value="{{ next|default:'/trips/' }}">
+    <button type="submit">Sign in</button>
+  </form>
+{% endblock %}

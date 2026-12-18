@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Dispatcher stats — Takeoff{% endblock %}
+{% block content %}
+  <h1 style="margin:0 0 0.35rem; font-size:1.35rem;">Dispatcher analytics</h1>
+  <p class="muted">
+    {% if unified %}
+      Unified across <strong>all companies</strong>
+    {% else %}
+      Filtered to <strong>{{ company.slug }}</strong>
+    {% endif %}
+    · Period: <strong>{{ period_label }}</strong>
+    ({{ trip_total }} trips in range · {{ rows|length }} dispatchers shown).
+    Filter uses <code>schedule_date</code> (Europe/Belgrade).
+    Gross = After Magic + Magic (QM UI); After Magic = Σ assignees_rate + Σ accessorials_total on delivered trips; Magic = Σ service_fee on trips with an assigned truck; Loaded = Σ stops.distance; Empty = Σ stops.deadhead; Total miles = Loaded + Empty; RPM = Gross / Total miles; GPU = Gross / distinct drivers; DRPM = After Magic / Total miles.
+    · <a href="{% url 'dispatcher-analytics-tv' %}?period={% if period and period != 'all' %}{{ period }}{% else %}this_week{% endif %}&sort={{ sort }}">TV wall →</a>
+  </p>
+  <p class="muted" style="max-width:52rem;">{{ match_rule }}</p>
+
+  <form class="filters" method="get" action="{% url 'dispatcher-analytics' %}" id="dispatcher-filters">
+    <label>Company
+      <select name="company">
+        <option value="">All companies</option>
+        {% for c in companies %}
+          <option value="{{ c.slug }}" {% if company_slug == c.slug %}selected{% endif %}>{{ c.slug }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Period
+      <select name="period" id="period-select">
+        {% for key, label in period_choices %}
+          <option value="{{ key }}" {% if period == key %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>From
+      <input type="date" name="from" id="date-from" value="{{ date_from }}">
+    </label>
+    <label>To
+      <input type="date" name="to" id="date-to" value="{{ date_to }}">
+    </label>
+    <label>Name / email
+      <input type="text" name="q" value="{{ q }}" placeholder="Filter dispatchers" autocomplete="off">
+    </label>
+    <label>Sort by
+      <select name="sort">
+        <option value="gross" {% if sort == 'gross' %}selected{% endif %}>Gross</option>
+        <option value="assignees" {% if sort == 'assignees' %}selected{% endif %}>After Magic</option>
+        <option value="magic" {% if sort == 'magic' %}selected{% endif %}>Magic</option>
+        <option value="rpm" {% if sort == 'rpm' %}selected{% endif %}>RPM</option>
+        <option value="miles" {% if sort == 'miles' %}selected{% endif %}>Total miles</option>
+        <option value="loaded" {% if sort == 'loaded' %}selected{% endif %}>Loaded miles</option>
+        <option value="empty" {% if sort == 'empty' %}selected{% endif %}>Empty miles</option>
+        <option value="trips" {% if sort == 'trips' %}selected{% endif %}>Trip count</option>
+        <option value="name" {% if sort == 'name' %}selected{% endif %}>Name</option>
+      </select>
+    </label>
+    <label>Direction
+      <select name="dir">
+        <option value="desc" {% if direction == 'desc' %}selected{% endif %}>Descending</option>
+        <option value="asc" {% if direction == 'asc' %}selected{% endif %}>Ascending</option>
+      </select>
+    </label>
+    <label style="align-self:center;">
+      <span style="display:flex; gap:0.4rem; align-items:center; margin-top:1.1rem;">
+        <input type="hidden" name="breakdown" value="0">
+        <input type="checkbox" name="breakdown" value="1" {% if show_breakdown %}checked{% endif %}>
+        Per-company breakdown
+      </span>
+    </label>
+    <button type="submit">Apply</button>
+  </form>
+
+  <div class="chip-row">
+    <span class="muted" style="align-self:center; font-size:0.85rem;">Period:</span>
+    {% for chip in period_chips %}
+      <a class="chip {% if period == chip.key %}active{% endif %}"
+         href="{% url 'dispatcher-analytics' %}{% if chip.qs %}?{{ chip.qs }}{% endif %}">{{ chip.label }}</a>
+    {% endfor %}
+  </div>
+
+  <div class="chip-row">
+    <span class="muted" style="align-self:center; font-size:0.85rem;">Company:</span>
+    {% for chip in company_chips %}
+      <a class="chip {% if chip.slug == company_slug %}active{% endif %}"
+         href="{% url 'dispatcher-analytics' %}{% if chip.qs %}?{{ chip.qs }}{% endif %}">{{ chip.label }}</a>
+    {% endfor %}
+  </div>
+
+  <p class="muted" style="margin-top:0;">
+    {% if show_breakdown %}
+      <a href="{% url 'dispatcher-analytics' %}?{{ breakdown_toggle_qs }}">Hide per-company breakdown</a>
+    {% else %}
+      <a href="{% url 'dispatcher-analytics' %}?{{ breakdown_toggle_qs }}">Show per-company breakdown</a>
+    {% endif %}
+  </p>
+
+  {% if rows %}
+  <div style="overflow-x:auto;">
+    <table>
+      <thead>
+        <tr>
+          <th class="num">#</th>
+          <th>
+            <a class="sort-link {% if sort == 'name' %}active{% endif %}" href="{% url 'dispatcher-analytics' %}?{{ sort_links.name }}">
+              Dispatcher{% if sort == 'name' %} {% if direction == 'asc' %}↑{% else %}↓{% endif %}{% endif %}
+            </a>
+          </th>
+          <th class="num">
+            <a class="sort-link {% if sort == 'trips' %}active{% endif %}" href="{% url 'dispatcher-analytics' %}?{{ sort_links.trips }}">
+              Trips{% if sort == 'trips' %} {% if direction == 'asc' %}↑{% else %}↓{% endif %}{% endif %}
+            </a>
+          </th>
+          <th class="num">
+            <a class="sort-link {% if sort == 'gross' %}active{% endif %}" href="{% url 'dispatcher-analytics' %}?{{ sort_links.gross }}">
+              Gross{% if sort == 'gross' %} {% if direction == 'asc' %}↑{% else %}↓{% endif %}{% endif %}
+            </a>
+          </th>
+          <th class="num">
+            <a class="sort-link {% if sort == 'assignees' %}active{% endif %}" href="{% url 'dispatcher-analytics' %}?{{ sort_links.assignees }}">
+              After Magic{% if sort == 'assignees' %} {% if direction == 'asc' %}↑{% else %}↓{% endif %}{% endif %}
+            </a>
+          </th>
+          <th class="num">
+            <a class="sort-link {% if sort == 'magic' %}active{% endif %}" href="{% url 'dispatcher-analytics' %}?{{ sort_links.magic }}">
+              Magic{% if sort == 'magic' %} {% if direction == 'asc' %}↑{% else %}↓{% endif %}{% endif %}
+            </a>
+          </th>
+          <th class="num">
+            <a class="sort-link {% if sort == 'miles' %}active{% endif %}" href="{% url 'dispatcher-analytics' %}?{{ sort_links.miles }}">
+              Total miles{% if sort == 'miles' %} {% if direction == 'asc' %}↑{% else %}↓{% endif %}{% endif %}
+            </a>
+          </th>
+          <th class="num">
+            <a class="sort-link {% if sort == 'loaded' %}active{% endif %}" href="{% url 'dispatcher-analytics' %}?{{ sort_links.loaded }}">
+              Loaded{% if sort == 'loaded' %} {% if direction == 'asc' %}↑{% else %}↓{% endif %}{% endif %}
+            </a>
+          </th>
+          <th class="num">
+            <a class="sort-link {% if sort == 'empty' %}active{% endif %}" href="{% url 'dispatcher-analytics' %}?{{ sort_links.empty }}">
+              Empty{% if sort == 'empty' %} {% if direction == 'asc' %}↑{% else %}↓{% endif %}{% endif %}
+            </a>
+          </th>
+          <th class="num">
+            <a class="sort-link {% if sort == 'rpm' %}active{% endif %}" href="{% url 'dispatcher-analytics' %}?{{ sort_links.rpm }}">
+              RPM{% if sort == 'rpm' %} {% if direction == 'asc' %}↑{% else %}↓{% endif %}{% endif %}
+            </a>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td class="num muted">{{ forloop.counter }}</td>
+          <td>{{ r.name|default:"—" }}</td>
+          <td class="num">{{ r.trip_count|intcomma }}</td>
+          <td class="num">${{ r.gross|floatformat:0|intcomma }}</td>
+          <td class="num">${{ r.assignees_rate|floatformat:0|intcomma }}</td>
+          <td class="num">${{ r.magic|floatformat:0|intcomma }}</td>
+          <td class="num">{{ r.miles|floatformat:0|intcomma }}</td>
+          <td class="num">{{ r.loaded_miles|floatformat:0|intcomma }}</td>
+          <td class="num">{{ r.empty_miles|floatformat:0|intcomma }}</td>
+          <td class="num">{% if r.rpm != None %}{{ r.rpm|floatformat:2 }}{% else %}—{% endif %}</td>
+        </tr>
+        {% if show_breakdown and r.by_company|length > 1 %}
+          {% for c in r.by_company %}
+          <tr class="breakdown">
+            <td class="muted"></td>
+            <td class="muted" style="padding-left:1.5rem;">↳ {{ c.company }}</td>
+            <td class="num muted">{{ c.trip_count|intcomma }}</td>
+            <td class="num muted">${{ c.gross|floatformat:0|intcomma }}</td>
+            <td class="num muted">${{ c.assignees_rate|floatformat:0|intcomma }}</td>
+            <td class="num muted">${{ c.magic|floatformat:0|intcomma }}</td>
+            <td class="num muted">{{ c.miles|floatformat:0|intcomma }}</td>
+            <td class="num muted">{{ c.loaded_miles|floatformat:0|intcomma }}</td>
+            <td class="num muted">{{ c.empty_miles|floatformat:0|intcomma }}</td>
+            <td class="num muted">{% if c.rpm != None %}{{ c.rpm|floatformat:2 }}{% else %}—{% endif %}</td>
+          </tr>
+          {% endfor %}
+        {% endif %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">No dispatchers match these filters.</div>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,282 @@
+{% load humanize %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="refresh" content="{{ refresh_sec }}">
+  <title>Dispatchers TV — Takeoff</title>
+  <style>
+    :root {
+      --brand: #2E0D52;
+      --bg: #0b1020;
+      --card: #151a2e;
+      --card-hi: #1c1433;
+      --card-border: rgba(180, 170, 210, 0.18);
+      --ink: #ffffff;
+      --muted: #8b8fa8;
+      --green: #3dff7a;
+      --red: #ff6b6b;
+      --line: rgba(180, 170, 210, 0.14);
+      --gap: 0.32rem;
+      --pad: 0.4rem 0.45rem 0.32rem;
+      --cols: 9;
+      --rows: 6;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--ink);
+    }
+    body {
+      height: 100vh;
+      height: 100dvh;
+      font-family: "Segoe UI", system-ui, sans-serif;
+    }
+    .board-wrap {
+      height: 100%;
+      min-height: 0;
+      overflow: hidden;
+      padding: var(--gap);
+      background: var(--bg);
+    }
+    .board {
+      height: 100%;
+      display: grid;
+      grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+      grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
+      gap: var(--gap);
+    }
+    .card {
+      min-width: 0;
+      min-height: 0;
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      background-color: var(--card);
+      background-image:
+        linear-gradient(
+          155deg,
+          #2a1848 0%,
+          var(--card-hi) 42%,
+          var(--card) 100%
+        );
+      display: flex;
+      flex-direction: column;
+      padding: var(--pad);
+      overflow: hidden;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.045),
+        inset 0 -1px 0 rgba(46, 13, 82, 0.25);
+    }
+    .card-head {
+      display: flex;
+      align-items: baseline;
+      gap: 0.25rem;
+      min-width: 0;
+      margin-bottom: 0.12rem;
+    }
+    .card-rank {
+      flex: 0 0 auto;
+      font-size: clamp(0.48rem, 0.72vw, 0.68rem);
+      font-weight: 750;
+      font-variant-numeric: tabular-nums;
+      color: #b79adf;
+      letter-spacing: 0.02em;
+      line-height: 1.15;
+    }
+    .card-name {
+      margin: 0;
+      flex: 1 1 auto;
+      min-width: 0;
+      font-size: clamp(0.52rem, 0.82vw, 0.78rem);
+      font-weight: 750;
+      color: var(--ink);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      line-height: 1.15;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .hero {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.28rem;
+      min-width: 0;
+      flex: 0 0 auto;
+      margin-bottom: 0.14rem;
+    }
+    .hero-gross,
+    .hero-rpm {
+      font-weight: 750;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.05;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-size: clamp(0.78rem, 1.55vw, 1.35rem);
+    }
+    .hero-gross { color: var(--ink); min-width: 0; }
+    .hero-rpm {
+      color: var(--green);
+      flex: 0 0 auto;
+      text-align: right;
+    }
+    .card-rule {
+      border: 0;
+      border-top: 1px solid var(--line);
+      margin: 0 0 0.18rem;
+      flex: 0 0 auto;
+    }
+    .foot {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      gap: 0.08rem 0.35rem;
+      align-content: stretch;
+    }
+    .stat {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      min-width: 0;
+      min-height: 0;
+    }
+    .stat-label {
+      font-size: clamp(0.36rem, 0.55vw, 0.5rem);
+      color: var(--muted);
+      font-weight: 650;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      line-height: 1.1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+    .stat-value {
+      font-size: clamp(0.52rem, 0.9vw, 0.78rem);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      line-height: 1.15;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .stat-value.pos { color: var(--green); }
+    .stat-value.neg { color: var(--red); }
+    .empty {
+      margin: 1rem;
+      padding: 1rem;
+      border: 1px dashed var(--card-border);
+      border-radius: 8px;
+      color: var(--muted);
+    }
+    .sync-stamp {
+      position: fixed;
+      right: 0.4rem;
+      bottom: 0.22rem;
+      z-index: 2;
+      pointer-events: none;
+      font-size: 0.58rem;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      color: rgba(180, 170, 210, 0.42);
+      line-height: 1;
+    }
+  </style>
+</head>
+<body>
+  {% if rows %}
+  <div class="board-wrap">
+    <div class="board" id="dispatcher-board" data-count="{{ dispatcher_count }}">
+      {% for r in rows %}
+      <article class="card">
+        <div class="card-head">
+          <span class="card-rank">#{{ forloop.counter }}</span>
+          <h2 class="card-name" title="{{ r.name|default:'' }}">{{ r.name|default:"—"|upper }}</h2>
+        </div>
+        <div class="hero">
+          <span class="hero-gross">${{ r.gross|floatformat:0|intcomma }}</span>
+          <span class="hero-rpm">{% if r.rpm != None %}{{ r.rpm|floatformat:2 }}{% else %}—{% endif %}</span>
+        </div>
+        <hr class="card-rule">
+        <div class="foot">
+          <div class="stat">
+            <span class="stat-label">After Magic</span>
+            <span class="stat-value">${{ r.assignees_rate|floatformat:0|intcomma }}</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Magic</span>
+            <span class="stat-value {% if r.magic > 0 %}pos{% elif r.magic < 0 %}neg{% endif %}">${{ r.magic|floatformat:0|intcomma }}</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">GPU</span>
+            <span class="stat-value {% if r.gpu_tone %}{{ r.gpu_tone }}{% endif %}">{% if r.gpu != None %}${{ r.gpu|floatformat:0|intcomma }}{% else %}—{% endif %}</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">DRPM</span>
+            <span class="stat-value">{% if r.drpm != None %}{{ r.drpm|floatformat:2 }}{% else %}—{% endif %}</span>
+          </div>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+  {% else %}
+  <div class="empty">No dispatcher stats for this period.</div>
+  {% endif %}
+  <div class="sync-stamp">{% if last_sync_at %}{{ last_sync_at|date:"j M H:i" }}{% else %}—{% endif %}</div>
+
+  <script>
+    (function () {
+      var board = document.getElementById("dispatcher-board");
+      if (!board) return;
+      var n = parseInt(board.getAttribute("data-count") || "0", 10) || board.children.length;
+
+      function bestGrid(count) {
+        if (count <= 0) return { cols: 1, rows: 1 };
+        // Fixed TV wall density: 9 cards per row.
+        var cols = Math.min(9, count);
+        return { cols: cols, rows: Math.ceil(count / cols) };
+      }
+
+      function layout() {
+        var g = bestGrid(n);
+        document.documentElement.style.setProperty("--cols", String(g.cols));
+        document.documentElement.style.setProperty("--rows", String(g.rows));
+        var gap = n > 45 ? "0.22rem" : n > 27 ? "0.28rem" : "0.32rem";
+        var pad = n > 45 ? "0.28rem 0.32rem 0.22rem" : n > 27 ? "0.34rem 0.38rem 0.28rem" : "0.4rem 0.45rem 0.32rem";
+        document.documentElement.style.setProperty("--gap", gap);
+        document.documentElement.style.setProperty("--pad", pad);
+      }
+
+      layout();
+      window.addEventListener("resize", layout);
+
+      var sec = {{ refresh_sec }};
+      setTimeout(function () {
+        if (!document.hidden) {
+          window.location.reload();
+        } else {
+          document.addEventListener("visibilitychange", function once() {
+            if (!document.hidden) {
+              document.removeEventListener("visibilitychange", once);
+              window.location.reload();
+            }
+          });
+        }
+      }, sec * 1000);
+    })();
+  </script>
+</body>
+</html>

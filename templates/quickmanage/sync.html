@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Sync QuickManage — Takeoff{% endblock %}
+{% block content %}
+  <h1 style="margin:0 0 0.35rem; font-size:1.35rem;">Sync QuickManage</h1>
+  <p class="muted" style="max-width:40rem;">
+    Upserts trips and entities (users, drivers, customers, trucks, trailers) for all companies.
+    Trips use <strong>incremental</strong> <code>schedule_date</code> from each company’s
+    SyncState when available (with a 2-day overlap); otherwise the same full window as the
+    last CLI re-import (<code>2025-01-01</code>+). May take a minute.
+  </p>
+
+  {% if sync_states %}
+  <div style="overflow-x:auto; margin-bottom:1rem;">
+    <table>
+      <thead>
+        <tr>
+          <th>Company</th>
+          <th>Last successful trip sync</th>
+          <th class="num">Last fetched</th>
+          <th>Last error</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in sync_states %}
+        <tr>
+          <td>{{ s.company.slug }}</td>
+          <td>{% if s.last_successful_sync_at %}{{ s.last_successful_sync_at }}{% else %}—{% endif %}</td>
+          <td class="num">{{ s.last_imported_count }}</td>
+          <td class="msg-error" style="font-size:0.85rem;">{% if s.last_error %}{{ s.last_error|truncatechars:80 }}{% else %}—{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="muted">No SyncState rows yet — first sync will use the full date window.</p>
+  {% endif %}
+
+  <form method="post" action="{% url 'quickmanage-sync' %}" class="filters" style="align-items:center;">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next_url }}">
+    <button type="submit" class="btn-sync">Run sync now</button>
+    <a class="chip" href="{{ next_url }}">Cancel</a>
+  </form>
+{% endblock %}

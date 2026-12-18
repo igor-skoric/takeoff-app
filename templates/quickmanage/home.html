@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Takeoff{% endblock %}
+{% block content %}
+  <h1 style="margin-top:0;">Takeoff</h1>
+  <p class="muted">Local QuickManage sync viewer. Use the side panel to open trips, dispatcher analytics, entity lists, sync, or the TV wall.</p>
+  <p>
+    <a href="{{ trips_url }}" class="link-strong">Open imported trips →</a>
+  </p>
+  <p>
+    <a href="{% url 'dispatcher-analytics' %}" class="link-strong">Dispatcher analytics →</a>
+  </p>
+  <p class="muted">
+    JSON status: <a href="{{ status_url }}">{{ status_url }}</a>
+  </p>
+{% endblock %}

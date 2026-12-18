@@ -1,0 +1,133 @@
+{
+  "id": "b92beaac-b20f-415c-a1df-cb25fdaf6235",
+  "customer_name": "CH ROBINSON COMPANY LLC",
+  "customer_id": "53a848d0-c35c-409f-8f6f-abb8647644d7",
+  "remit_payment_to_name": "WIndom Leasing Co",
+  "shipment_type": "Full",
+  "trip_num": 3298,
+  "ref_number": "579110076",
+  "po_number": "",
+  "other_number": "",
+  "hauling_rate": 4500,
+  "accessorials_total": 0,
+  "accessorials": {},
+  "one_way": true,
+  "assignees_rate": 4200,
+  "service_fee": 300,
+  "accessorials_service_fee": 0,
+  "status": "upcoming",
+  "stops": [
+    {
+      "id": "69a280cf-3154-4c9a-a77c-50f0972423f6",
+      "pickup": true,
+      "rate": 4200,
+      "accessorials_total": 0,
+      "distance": 1567.77,
+      "deadhead": 24.52,
+      "company_name": "Lifetime Products Distribution Center",
+      "address": {
+        "address_line_1": "325 South 775 West",
+        "address_line_2": "",
+        "city": "Clearfield",
+        "state": "UT",
+        "zip_code": "84015",
+        "country": "US"
+      },
+      "appointment_date": "2026-12-18T23:59:00-07:00",
+      "appoint_num": "N/A",
+      "bol_num": "",
+      "company_phone": "8017761532",
+      "load_type": "dry",
+      "live_load": false,
+      "equipment_type": "53_dry_van",
+      "equipment_provided": false,
+      "weight": 45000,
+      "weight_measure": "lbs",
+      "quantity": 0,
+      "quantity_measure": "",
+      "commodity": "Lifetime Products",
+      "load_value": 0,
+      "note": "",
+      "lat": 41.110015,
+      "lng": -112.040178,
+      "check_in_at": null,
+      "check_out_at": null,
+      "appointment_timezone": "America/Denver",
+      "assigned_truck": {
+        "id": "178f0b78-f4a2-469e-9e4f-662e985b64e2",
+        "number": "EG9584"
+      },
+      "assigned_trailer": null,
+      "assigned_drivers": [
+        {
+          "id": "a6276597-fc4d-44e4-a0a8-2c002050e283",
+          "first_name": "CHRISTOPHER",
+          "last_name": "LONDON"
+        }
+      ],
+      "assigned_customer": {
+        "id": "00000000-0000-0000-0000-000000000000"
+      }
+    },
+    {
+      "id": "1ccfce07-a536-4b86-8580-a3602ca53bff",
+      "pickup": false,
+      "rate": 0,
+      "accessorials_total": 0,
+      "distance": 0,
+      "deadhead": 0,
+      "company_name": "Lifetime Products",
+      "address": {
+        "address_line_1": "4364 Sullivant Avenue",
+        "address_line_2": "",
+        "city": "Columbus",
+        "state": "OH",
+        "zip_code": "43228",
+        "country": "US"
+      },
+      "appointment_date": "2026-12-21T15:00:00-05:00",
+      "appoint_num": "N/A",
+      "bol_num": "",
+      "company_phone": "6142721255",
+      "load_type": "dry",
+      "live_load": false,
+      "equipment_type": "53_dry_van",
+      "equipment_provided": false,
+      "weight": 45000,
+      "weight_measure": "lbs",
+      "quantity": 0,
+      "quantity_measure": "",
+      "commodity": "Lifetime Products",
+      "load_value": 0,
+      "note": "",
+      "lat": 39.938987,
+      "lng": -83.113503,
+      "check_in_at": null,
+      "check_out_at": null,
+      "appointment_timezone": "America/New_York",
+      "assigned_truck": {
+        "id": "00000000-0000-0000-0000-000000000000"
+      },
+      "assigned_trailer": null,
+      "assigned_drivers": null,
+      "assigned_customer": {
+        "id": "00000000-0000-0000-0000-000000000000"
+      }
+    }
+  ],
+  "files": [
+    {
+      "id": "b6460cb6-9bc9-4559-ae67-c0c0831ba8bf",
+      "name": "579110076.pdf",
+      "type": "rate-confirmation"
+    }
+  ],
+  "booked_by": {
+    "id": "e66bd48d-c826-49f6-88d9-1c0f2f756252",
+    "first_name": "Carl",
+    "last_name": "Overton"
+  },
+  "created_at": "2026-12-15T18:53:01.84987Z",
+  "schedule_date": "2026-12-18T00:00:00Z",
+  "delivery_date": "2026-12-21T00:00:00Z"
+}

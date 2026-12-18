@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Takeoff{% endblock %}</title>
+  <style>
+    :root {
+      --brand: #2E0D52;
+      --brand-hover: #3d1470;
+      --bg: #ffffff;
+      --ink: #121212;
+      --muted: #5a5a5a;
+      --line: #e2e2e6;
+      --accent: var(--brand);
+      --card: #ffffff;
+      --header-bg: #2E0D52;
+      --header-ink: #ffffff;
+      --table-head: #f4f2f7;
+      --row-hover: #f8f6fb;
+      --breakdown: #faf9fc;
+      --success: #1b7a3d;
+      --error: #b42318;
+      --neutral: #121212;
+      --sidebar-w: 15.5rem;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+    }
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+      align-items: stretch;
+    }
+    .sidebar {
+      flex: 0 0 var(--sidebar-w);
+      width: var(--sidebar-w);
+      background: var(--brand);
+      color: #fff;
+      padding: 1.15rem 0.85rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.1rem;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+    .sidebar .brand {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: #fff;
+      text-decoration: none;
+      padding: 0 0.55rem;
+    }
+    .sidebar .brand-sub {
+      display: block;
+      margin-top: 0.2rem;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.72);
+      letter-spacing: 0;
+    }
+    .side-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+    }
+    .side-nav .group {
+      margin: 0.7rem 0 0.25rem;
+      padding: 0 0.55rem;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.55);
+    }
+    .side-nav a,
+    .side-foot button.linkish {
+      display: block;
+      width: 100%;
+      text-align: left;
+      padding: 0.42rem 0.55rem;
+      border-radius: 5px;
+      color: #fff;
+      text-decoration: none;
+      font: inherit;
+      font-weight: 600;
+      font-size: 0.92rem;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+    .side-nav a:hover,
+    .side-foot button.linkish:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+    }
+    .side-nav a.active {
+      background: #fff;
+      color: var(--brand);
+    }
+    .side-foot {
+      margin-top: auto;
+      padding-top: 0.75rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.18);
+      display: grid;
+      gap: 0.45rem;
+    }
+    .side-user {
+      padding: 0 0.55rem;
+      font-size: 0.85rem;
+      color: rgba(255, 255, 255, 0.82);
+    }
+    .side-sync {
+      padding: 0 0.55rem;
+      font-size: 0.7rem;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      color: rgba(255, 255, 255, 0.55);
+      line-height: 1.3;
+    }
+    .btn-sync {
+      display: inline-block;
+      font: inherit;
+      font-weight: 650;
+      padding: 0.4rem 0.7rem;
+      border-radius: 4px;
+      border: 1px solid #fff;
+      background: #fff;
+      color: var(--brand);
+      cursor: pointer;
+      text-decoration: none;
+      width: 100%;
+    }
+    .btn-sync:hover { background: #f4f2f7; }
+    .app-main {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+    .muted { color: var(--muted); font-size: 0.9rem; }
+    a { color: var(--brand); }
+    a:hover { color: var(--brand-hover); }
+    main { padding: 1.25rem; max-width: 1400px; }
+    h1 { color: var(--brand); font-weight: 700; }
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: end;
+      margin-bottom: 1rem;
+      padding: 0.9rem 1rem;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+    }
+    .filters label { display: grid; gap: 0.25rem; font-size: 0.85rem; color: var(--muted); }
+    .filters select,
+    .filters button,
+    .filters input[type="text"],
+    .filters input[type="date"],
+    .filters input[type="password"] {
+      font: inherit;
+      padding: 0.4rem 0.55rem;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: #fff;
+      color: var(--ink);
+    }
+    .filters select:focus,
+    .filters input:focus {
+      outline: 2px solid rgba(46, 13, 82, 0.28);
+      border-color: var(--brand);
+    }
+    th a.sort-link { color: inherit; text-decoration: none; }
+    th a.sort-link:hover { color: var(--brand); text-decoration: underline; }
+    th a.sort-link.active { color: var(--brand); }
+    .filters button {
+      background: var(--brand);
+      color: #fff;
+      border-color: var(--brand);
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .filters button:hover { background: var(--brand-hover); border-color: var(--brand-hover); }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.85rem; align-items: center; }
+    .chip {
+      display: inline-block;
+      padding: 0.28rem 0.6rem;
+      border-radius: 4px;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      text-decoration: none;
+      font-size: 0.85rem;
+    }
+    .chip:hover { border-color: var(--brand); color: var(--brand); }
+    .chip.active {
+      background: var(--brand);
+      color: #fff;
+      border-color: var(--brand);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    th, td {
+      padding: 0.55rem 0.7rem;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+      font-size: 0.9rem;
+    }
+    th {
+      background: var(--table-head);
+      color: var(--brand);
+      font-weight: 650;
+      white-space: nowrap;
+      border-bottom: 1px solid #d8d4e0;
+    }
+    tbody tr:nth-child(even) td { background: #fcfcfd; }
+    tr:hover td { background: var(--row-hover); }
+    tr.breakdown td { background: var(--breakdown); }
+    .mono { font-family: Consolas, "Courier New", monospace; font-size: 0.82rem; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .pager {
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+      margin-top: 1rem;
+      flex-wrap: wrap;
+    }
+    .pager a {
+      color: var(--brand);
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .empty {
+      padding: 1.5rem;
+      background: var(--card);
+      border: 1px dashed var(--line);
+      border-radius: 6px;
+    }
+    .msg-error { color: var(--error); }
+    .msg-success { color: var(--success); }
+    .link-strong {
+      font-weight: 700;
+      color: var(--brand);
+      text-decoration: none;
+    }
+    .link-strong:hover { color: var(--brand-hover); text-decoration: underline; }
+    .flash-list {
+      list-style: none;
+      margin: 0 0 1rem;
+      padding: 0;
+      display: grid;
+      gap: 0.4rem;
+    }
+    .flash {
+      padding: 0.65rem 0.85rem;
+      border-radius: 4px;
+      border: 1px solid var(--line);
+      font-size: 0.92rem;
+    }
+    .flash-success {
+      background: #eef8f1;
+      border-color: #b7dfc4;
+      color: var(--success);
+    }
+    .flash-error {
+      background: #fdf2f1;
+      border-color: #f0c2bd;
+      color: var(--error);
+    }
+    .flash-warning {
+      background: #fff8e8;
+      border-color: #ead7a0;
+      color: #7a5b00;
+    }
+    .flash-info {
+      background: #f4f2f7;
+      border-color: #d8d4e0;
+      color: var(--brand);
+    }
+    @media (max-width: 860px) {
+      .app-shell { flex-direction: column; }
+      .sidebar {
+        width: 100%;
+        flex-basis: auto;
+        height: auto;
+        position: relative;
+      }
+      .side-nav { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); }
+      .side-nav .group { grid-column: 1 / -1; }
+      .side-foot { margin-top: 0.4rem; }
+    }
+  </style>
+</head>
+<body>
+  {% with path=request.path url_name=request.resolver_match.url_name %}
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="App navigation">
+      <a class="brand" href="{% url 'home' %}">
+        Takeoff
+        <span class="brand-sub">QuickManage local viewer</span>
+      </a>
+      <nav class="side-nav">
+        <a class="{% if url_name == 'home' %}active{% endif %}" href="{% url 'home' %}">Home</a>
+        <div class="group">Data</div>
+        <a class="{% if url_name == 'trip-list' %}active{% endif %}" href="{% url 'trip-list' %}{% if company_slug %}?company={{ company_slug }}{% endif %}">Trips</a>
+        <a class="{% if url_name == 'dispatcher-analytics' %}active{% endif %}" href="{% url 'dispatcher-analytics' %}">Dispatchers</a>
+        <a class="{% if url_name == 'entity-list' and nav_entity == 'users' or path == '/browse/users/' %}active{% endif %}" href="{% url 'entity-list' 'users' %}{% if company_slug %}?company={{ company_slug }}{% endif %}">Users</a>
+        <a class="{% if url_name == 'entity-list' and nav_entity == 'drivers' or path == '/browse/drivers/' %}active{% endif %}" href="{% url 'entity-list' 'drivers' %}{% if company_slug %}?company={{ company_slug }}{% endif %}">Drivers</a>
+        <a class="{% if url_name == 'entity-list' and nav_entity == 'customers' or path == '/browse/customers/' %}active{% endif %}" href="{% url 'entity-list' 'customers' %}{% if company_slug %}?company={{ company_slug }}{% endif %}">Customers</a>
+        <a class="{% if url_name == 'entity-list' and nav_entity == 'trucks' or path == '/browse/trucks/' %}active{% endif %}" href="{% url 'entity-list' 'trucks' %}{% if company_slug %}?company={{ company_slug }}{% endif %}">Trucks</a>
+        <a class="{% if url_name == 'entity-list' and nav_entity == 'trailers' or path == '/browse/trailers/' %}active{% endif %}" href="{% url 'entity-list' 'trailers' %}{% if company_slug %}?company={{ company_slug }}{% endif %}">Trailers</a>
+        <div class="group">Tools</div>
+        <a class="{% if url_name == 'quickmanage-sync' %}active{% endif %}" href="{% url 'quickmanage-sync' %}?next={% if request.get_full_path %}{{ request.get_full_path|urlencode }}{% else %}/analytics/dispatchers/{% endif %}">Sync page</a>
+        <a href="{% url 'dispatcher-analytics-tv' %}?period=this_week">TV wall</a>
+        <a href="{% url 'quickmanage-status' %}">QM status</a>
+        <a href="/admin/">Admin</a>
+      </nav>
+      <div class="side-foot">
+        {% if user.is_authenticated %}
+          <form method="post" action="{% url 'quickmanage-sync' %}" style="margin:0;">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.path }}">
+            <button type="submit" class="btn-sync" title="Upsert trips + entities from QuickManage">Sync now</button>
+          </form>
+          <div class="side-sync">
+            {% if last_sync_at %}Synced {{ last_sync_at|date:"j M H:i" }}{% else %}Not synced yet{% endif %}
+          </div>
+          <div class="side-user">{{ user.username }}</div>
+          <form method="post" action="{% url 'logout' %}" style="margin:0;">
+            {% csrf_token %}
+            <button type="submit" class="linkish">Log out</button>
+          </form>
+        {% else %}
+          <a class="btn-sync" href="{% url 'login' %}">Log in</a>
+        {% endif %}
+      </div>
+    </aside>
+    <div class="app-main">
+      <main>
+        {% if messages %}
+        <ul class="flash-list">
+          {% for message in messages %}
+            <li class="flash flash-{{ message.tags|default:'info' }}">{{ message }}</li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+  {% endwith %}
+</body>
+</html>

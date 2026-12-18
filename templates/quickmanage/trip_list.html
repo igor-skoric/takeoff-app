@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Trips — Takeoff{% endblock %}
+{% block content %}
+  <h1 style="margin:0 0 0.35rem; font-size:1.4rem;">Imported trips</h1>
+  <p class="muted" style="margin-top:0;">
+    Compare these rows with QuickManage UI. No API secrets are shown.
+    {% if company_slug %}Filtered company: <strong>{{ company_slug }}</strong>.{% endif %}
+    Total matching: <strong>{{ page_obj.paginator.count }}</strong>.
+  </p>
+
+  <div class="chip-row">
+    <a class="chip {% if not company_slug %}active{% endif %}" href="{% url 'trip-list' %}">All</a>
+    {% for c in companies %}
+      <a class="chip {% if company_slug == c.slug %}active{% endif %}"
+         href="{% url 'trip-list' %}?company={{ c.slug }}">{{ c.slug }}</a>
+    {% endfor %}
+  </div>
+
+  <form class="filters" method="get" action="{% url 'trip-list' %}">
+    <label>Company
+      <select name="company">
+        <option value="">All companies</option>
+        {% for c in companies %}
+          <option value="{{ c.slug }}" {% if company_slug == c.slug %}selected{% endif %}>{{ c.slug }} — {{ c.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Status
+      <select name="status">
+        <option value="">Any status</option>
+        {% for s in statuses %}
+          <option value="{{ s }}" {% if status_filter == s %}selected{% endif %}>{{ s }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button type="submit">Apply</button>
+  </form>
+
+  {% if page_obj.object_list %}
+  <div style="overflow-x:auto;">
+    <table>
+      <thead>
+        <tr>
+          <th>Company</th>
+          <th>Trip #</th>
+          <th>QM trip id</th>
+          <th>Schedule</th>
+          <th>Delivery</th>
+          <th>Status</th>
+          <th class="num">Hauling (gross)</th>
+          <th class="num">Miles</th>
+          <th class="num">Deadhead</th>
+          <th>Booked by</th>
+          <th>Booked by id</th>
+          <th>Ref</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in page_obj %}
+        <tr>
+          <td>{{ t.company.slug }}</td>
+          <td class="num">{{ t.trip_num|default:"—" }}</td>
+          <td class="mono">{{ t.qm_trip_id }}</td>
+          <td>{% if t.schedule_date %}{{ t.schedule_date|date:"Y-m-d H:i" }}{% else %}—{% endif %}</td>
+          <td>{% if t.delivery_date %}{{ t.delivery_date|date:"Y-m-d H:i" }}{% else %}—{% endif %}</td>
+          <td>{{ t.status|default:"—" }}</td>
+          <td class="num">{% if t.hauling_rate != None %}{{ t.hauling_rate }}{% else %}—{% endif %}</td>
+          <td class="num">{% if t.total_distance != None %}{{ t.total_distance }}{% else %}—{% endif %}</td>
+          <td class="num">{% if t.total_deadhead != None %}{{ t.total_deadhead }}{% else %}—{% endif %}</td>
+          <td>{{ t.booked_by_display|default:"—" }}</td>
+          <td class="mono">{{ t.booked_by_id|default:"—" }}</td>
+          <td class="mono">{{ t.ref_number|default:"—" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="pager">
+    {% if page_obj.has_previous %}
+      <a href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.previous_page_number }}">← Prev</a>
+    {% endif %}
+    <span class="muted">Page {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}
+      <a href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.next_page_number }}">Next →</a>
+    {% endif %}
+  </div>
+  {% else %}
+  <div class="empty">
+    No imported trips match this filter.
+    Run <code>python manage.py qm_import_trips --company DRIVEGNS --schedule-after 2025-01-01</code>.
+  </div>
+  {% endif %}
+{% endblock %}

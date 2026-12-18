@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}{{ entity|title }} — Takeoff{% endblock %}
+{% block content %}
+  <h1 style="margin:0 0 0.35rem; font-size:1.35rem;">Imported {{ entity }}</h1>
+  <p class="muted">Matching: <strong>{{ page_obj.paginator.count }}</strong>
+    {% if company_slug %}· company <strong>{{ company_slug }}</strong>{% endif %}
+  </p>
+  <div class="chip-row">
+    <a class="chip {% if not company_slug %}active{% endif %}" href="{% url 'entity-list' entity %}">All</a>
+    {% for c in companies %}
+      <a class="chip {% if company_slug == c.slug %}active{% endif %}" href="{% url 'entity-list' entity %}?company={{ c.slug }}">{{ c.slug }}</a>
+    {% endfor %}
+  </div>
+  {% if rows %}
+  <div style="overflow-x:auto;">
+    <table>
+      <thead>
+        <tr>
+          <th>Company</th>
+          {% for col in columns %}<th>{{ col }}</th>{% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td>{{ row.company_slug }}</td>
+          {% for val in row.values %}
+            <td class="mono">{{ val|default:"—" }}</td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="pager">
+    {% if page_obj.has_previous %}
+      <a href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.previous_page_number }}">← Prev</a>
+    {% endif %}
+    <span class="muted">Page {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}
+      <a href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.next_page_number }}">Next →</a>
+    {% endif %}
+  </div>
+  {% else %}
+  <div class="empty">No rows. Run <code>python manage.py qm_import_entities --type {{ entity }} --company SLUG</code>.</div>
+  {% endif %}
+{% endblock %}
