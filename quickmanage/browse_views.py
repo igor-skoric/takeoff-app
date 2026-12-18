@@ -295,20 +295,19 @@ def dispatcher_analytics(request: HttpRequest) -> HttpResponse:
     )
 
 
-@superuser_required
-@require_GET
-def dispatcher_analytics_tv(request: HttpRequest) -> HttpResponse:
-    """
-    TV / kiosk wall: horizontal dispatcher cards.
+def _tv_rotate_deg(raw: str | None) -> int:
+    try:
+        deg = int((raw or "0").strip())
+    except ValueError:
+        return 0
+    return deg if deg in {90, 180, 270} else 0
 
-    Auth: login_required (default). For unattended TV walls without a session,
-    a shared token/query gate can be added later if needed.
-    Defaults: period=this_week, sort=gross desc. Auto-refresh every 5 minutes.
-    """
+
+def _dispatcher_tv_context(request: HttpRequest, *, include_rotate: bool = False) -> dict:
+    """Shared TV filters: DISPATCH roles via dispatcher_stats, this_week default."""
     raw = (request.GET.get("company") or "").strip()
     period_raw = (request.GET.get("period") or "this_week").strip().lower()
     if period_raw not in {"this_week", "this_month", "last_month", "this_year", "all"}:
-        # TV presets stay simple; custom still allowed via from/to → custom
         if request.GET.get("from") or request.GET.get("to"):
             period_raw = "custom"
         else:
@@ -358,6 +357,8 @@ def dispatcher_analytics_tv(request: HttpRequest) -> HttpResponse:
     except ValueError:
         refresh_sec = 300
 
+    rotate = _tv_rotate_deg(request.GET.get("rotate")) if include_rotate else 0
+
     from urllib.parse import urlencode
 
     qs_params: dict[str, str] = {}
@@ -373,24 +374,54 @@ def dispatcher_analytics_tv(request: HttpRequest) -> HttpResponse:
         qs_params["dir"] = direction
     if refresh_sec != 300:
         qs_params["refresh"] = str(refresh_sec)
+    if include_rotate and rotate:
+        qs_params["rotate"] = str(rotate)
     querystring = urlencode(qs_params)
 
+    return {
+        "rows": rows,
+        "company": company,
+        "company_slug": company_slug,
+        "companies": QuickManageCompany.objects.filter(is_active=True).order_by("slug"),
+        "period": period,
+        "period_label": period_info["label"],
+        "sort": sort,
+        "direction": direction,
+        "refresh_sec": refresh_sec,
+        "querystring": querystring,
+        "dispatcher_count": len(rows),
+        "rotate": rotate,
+    }
+
+
+@superuser_required
+@require_GET
+def dispatcher_analytics_tv(request: HttpRequest) -> HttpResponse:
+    """
+    TV / kiosk wall: horizontal dispatcher cards.
+
+    Auth: login_required (default). For unattended TV walls without a session,
+    a shared token/query gate can be added later if needed.
+    Defaults: period=this_week, sort=gross desc. Auto-refresh every 5 minutes.
+    """
     return render(
         request,
         "quickmanage/dispatcher_tv.html",
-        {
-            "rows": rows,
-            "company": company,
-            "company_slug": company_slug,
-            "companies": QuickManageCompany.objects.filter(is_active=True).order_by(
-                "slug"
-            ),
-            "period": period,
-            "period_label": period_info["label"],
-            "sort": sort,
-            "direction": direction,
-            "refresh_sec": refresh_sec,
-            "querystring": querystring,
-            "dispatcher_count": len(rows),
-        },
+        _dispatcher_tv_context(request),
+    )
+
+
+@superuser_required
+@require_GET
+def dispatcher_analytics_tv_table(request: HttpRequest) -> HttpResponse:
+    """
+    TV / kiosk table: all dispatchers ranked 1..n.
+
+    Same filters/metrics as the card TV. Optional ?rotate=90|180|270 for a
+    physically rotated display. No sidebar/header.
+    """
+    return render(
+        request,
+        "quickmanage/dispatcher_tv_table.html",
+        _dispatcher_tv_context(request, include_rotate=True),
     )

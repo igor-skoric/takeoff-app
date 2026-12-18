@@ -1,0 +1,206 @@
+{% load humanize %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="refresh" content="{{ refresh_sec }}">
+  <title>Dispatchers TV table — Takeoff</title>
+  <style>
+    :root {
+      --brand: #2E0D52;
+      --bg: #0b1020;
+      --ink: #ffffff;
+      --muted: #8b8fa8;
+      --green: #3dff7a;
+      --red: #ff6b6b;
+      --line: rgba(180, 170, 210, 0.16);
+      --head: #1c1433;
+      --row: #12182b;
+      --row-alt: #16122a;
+      --rotate: {{ rotate|default:0 }};
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Segoe UI", system-ui, sans-serif;
+    }
+    .stage {
+      position: absolute;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      background: var(--bg);
+      overflow: hidden;
+    }
+    .stage.r90,
+    .stage.r270 {
+      inset: auto;
+      width: 100vh;
+      height: 100vw;
+      width: 100dvh;
+      height: 100dvw;
+      top: 50%;
+      left: 50%;
+    }
+    .stage.r90 { transform: translate(-50%, -50%) rotate(90deg); }
+    .stage.r180 { transform: rotate(180deg); }
+    .stage.r270 { transform: translate(-50%, -50%) rotate(270deg); }
+    .board {
+      height: 100%;
+      padding: 0.35rem 0.45rem 0.55rem;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    table {
+      width: 100%;
+      height: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    thead th {
+      background: var(--head);
+      color: #d7c6f2;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      border-bottom: 1px solid var(--line);
+      white-space: nowrap;
+    }
+    th, td {
+      padding: 0 0.35rem;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+    th.rank, td.rank,
+    th.name, td.name { text-align: left; }
+    td.rank { color: #b79adf; font-weight: 750; }
+    td.name {
+      font-weight: 750;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    tbody tr { background: var(--row); }
+    tbody tr:nth-child(even) { background: var(--row-alt); }
+    td.gross, td.rpm { font-weight: 750; }
+    td.rpm, td.pos { color: var(--green); }
+    td.neg { color: var(--red); }
+    .empty {
+      margin: 1rem;
+      padding: 1rem;
+      border: 1px dashed var(--line);
+      border-radius: 8px;
+      color: var(--muted);
+    }
+    .sync-stamp {
+      position: absolute;
+      right: 0.4rem;
+      bottom: 0.18rem;
+      pointer-events: none;
+      font-size: 0.58rem;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      color: rgba(180, 170, 210, 0.42);
+      line-height: 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="stage{% if rotate %} r{{ rotate }}{% endif %}" id="tv-stage" data-rotate="{{ rotate|default:0 }}">
+    {% if rows %}
+    <div class="board">
+      <table id="dispatcher-table" data-count="{{ dispatcher_count }}">
+        <colgroup>
+          <col style="width:4.2%">
+          <col style="width:22%">
+          <col style="width:12%">
+          <col style="width:8%">
+          <col style="width:13%">
+          <col style="width:11%">
+          <col style="width:12%">
+          <col style="width:8%">
+        </colgroup>
+        <thead>
+          <tr>
+            <th class="rank">#</th>
+            <th class="name">Dispatcher</th>
+            <th>Gross</th>
+            <th>RPM</th>
+            <th>After Magic</th>
+            <th>Magic</th>
+            <th>GPU</th>
+            <th>DRPM</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in rows %}
+          <tr>
+            <td class="rank">{{ forloop.counter }}</td>
+            <td class="name" title="{{ r.name|default:'' }}">{{ r.name|default:"—"|upper }}</td>
+            <td class="gross">${{ r.gross|floatformat:0|intcomma }}</td>
+            <td class="rpm">{% if r.rpm != None %}{{ r.rpm|floatformat:2 }}{% else %}—{% endif %}</td>
+            <td>${{ r.assignees_rate|floatformat:0|intcomma }}</td>
+            <td class="{% if r.magic > 0 %}pos{% elif r.magic < 0 %}neg{% endif %}">${{ r.magic|floatformat:0|intcomma }}</td>
+            <td class="{% if r.gpu_tone %}{{ r.gpu_tone }}{% endif %}">{% if r.gpu != None %}${{ r.gpu|floatformat:0|intcomma }}{% else %}—{% endif %}</td>
+            <td>{% if r.drpm != None %}{{ r.drpm|floatformat:2 }}{% else %}—{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty">No dispatcher stats for this period.</div>
+    {% endif %}
+    <div class="sync-stamp">{% if last_sync_at %}{{ last_sync_at|date:"j M H:i" }}{% else %}—{% endif %}</div>
+  </div>
+
+  <script>
+    (function () {
+      var table = document.getElementById("dispatcher-table");
+      var stage = document.getElementById("tv-stage");
+      function fit() {
+        if (!table || !stage) return;
+        var n = parseInt(table.getAttribute("data-count") || "0", 10) || 1;
+        var h = stage.clientHeight || window.innerHeight;
+        var head = table.tHead ? table.tHead.offsetHeight : 0;
+        var avail = Math.max(80, h - head - 10);
+        var rowH = Math.max(14, Math.floor(avail / n));
+        var font = Math.max(9, Math.min(22, Math.floor(rowH * 0.48)));
+        table.style.fontSize = font + "px";
+        var rows = table.tBodies[0] ? table.tBodies[0].rows : [];
+        for (var i = 0; i < rows.length; i++) {
+          rows[i].style.height = rowH + "px";
+        }
+        if (table.tHead) table.tHead.style.fontSize = Math.max(8, Math.floor(font * 0.72)) + "px";
+      }
+      fit();
+      window.addEventListener("resize", fit);
+
+      var sec = {{ refresh_sec }};
+      setTimeout(function () {
+        if (!document.hidden) {
+          window.location.reload();
+        } else {
+          document.addEventListener("visibilitychange", function once() {
+            if (!document.hidden) {
+              document.removeEventListener("visibilitychange", once);
+              window.location.reload();
+            }
+          });
+        }
+      }, sec * 1000);
+    })();
+  </script>
+</body>
+</html>

@@ -14,6 +14,7 @@
     Filter uses <code>schedule_date</code> (Europe/Belgrade).
     Gross = After Magic + Magic (QM UI); After Magic = Σ assignees_rate + Σ accessorials_total on delivered trips; Magic = Σ service_fee on trips with an assigned truck; Loaded = Σ stops.distance; Empty = Σ stops.deadhead; Total miles = Loaded + Empty; RPM = Gross / Total miles; GPU = Gross / distinct drivers; DRPM = After Magic / Total miles.
     · <a href="{% url 'dispatcher-analytics-tv' %}?period={% if period and period != 'all' %}{{ period }}{% else %}this_week{% endif %}&sort={{ sort }}">TV wall →</a>
+    · <a href="{% url 'dispatcher-analytics-tv-table' %}?period={% if period and period != 'all' %}{{ period }}{% else %}this_week{% endif %}&sort={{ sort }}">TV table →</a>
   </p>
   <p class="muted" style="max-width:52rem;">{{ match_rule }}</p>
 

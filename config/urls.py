@@ -9,6 +9,7 @@ from config.auth import SuperuserAuthenticationForm, SuperuserLoginView
 from quickmanage.browse_views import (
     dispatcher_analytics,
     dispatcher_analytics_tv,
+    dispatcher_analytics_tv_table,
     entity_list,
 )
 from quickmanage.trip_views import home, trip_list
@@ -25,6 +26,11 @@ urlpatterns = [
         "analytics/dispatchers/tv/",
         dispatcher_analytics_tv,
         name="dispatcher-analytics-tv",
+    ),
+    path(
+        "analytics/dispatchers/tv/table/",
+        dispatcher_analytics_tv_table,
+        name="dispatcher-analytics-tv-table",
     ),
     path("analytics/dispatchers/", dispatcher_analytics, name="dispatcher-analytics"),
     path("browse/<str:entity>/", entity_list, name="entity-list"),
