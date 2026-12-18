@@ -243,7 +243,7 @@ Same person across tenants is merged for the unified view:
 
 The HTML page prints this rule; optional per-company breakdown rows appear under a dispatcher when they booked in more than one company (`?breakdown=0` hides them).
 
-UI filters (GET): `company`, `q` (name/email contains), `sort` = `gross|assignees|magic|rpm|miles|loaded|empty|trips|name`, `dir` = `asc|desc` (default gross desc), `period` = `all|this_week|this_month|last_month|this_year|custom` with optional `from`/`to` (`YYYY-MM-DD`). Period filters trips by `schedule_date` (Europe/Belgrade; week = Mon–Sun). **After Magic** / **Magic** / **Gross** match QM UI (see above). **Loaded** = Σ `stops[].distance`, **Empty** = Σ `stops[].deadhead`, **Total miles** = Loaded + Empty. RPM = Gross / Total miles. Column headers toggle sort. Rows stay grouped by merged dispatcher identity.
+UI filters (GET): `company`, `q` (name/email contains), `sort` = `gross|assignees|magic|rpm|miles|loaded|empty|trips|name`, `dir` = `asc|desc` (default gross desc), `period` = `all|this_week|this_month|last_month|this_year|custom` with optional `from`/`to` (`YYYY-MM-DD`). Period filters trips by the first pickup stop appointment local date (week = Mon–Sun; period bounds use Europe/Belgrade). **After Magic** / **Magic** / **Gross** match QM UI (see above). **Loaded** = Σ `stops[].distance`, **Empty** = Σ `stops[].deadhead`, **Total miles** = Loaded + Empty. RPM = Gross / Total miles. Column headers toggle sort. Rows stay grouped by merged dispatcher identity.
 
 `/quickmanage/status/` is a JSON probe and requires a logged-in superuser.
 

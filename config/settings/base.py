@@ -118,7 +118,7 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # All app URLs require an authenticated superuser (login page is exempt).
 LOGIN_URL = "login"
-LOGIN_REDIRECT_URL = "/trips/"
+LOGIN_REDIRECT_URL = "/"
 LOGOUT_REDIRECT_URL = "/accounts/login/"
 
 

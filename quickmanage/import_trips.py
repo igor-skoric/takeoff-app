@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from django.db import transaction
 from django.utils import timezone
-from django.utils.dateparse import parse_datetime
+from django.utils.dateparse import parse_date, parse_datetime
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from .client import QuickManageClient
 from .models import QuickManageCompany, SyncState, Trip
@@ -52,6 +53,44 @@ def _sum_stops(stops: Any, key: str) -> tuple[Decimal | None, int]:
         total += part
         seen = True
     return (total if seen else None), len(stops)
+
+
+def first_pickup_local_date_from_stops(stops: Any) -> date | None:
+    """Local calendar date of the first pickup stop appointment.
+
+    Uses ``stops[].appointment_date`` converted into ``appointment_timezone``.
+    """
+    if not isinstance(stops, list):
+        return None
+    pickup = None
+    for stop in stops:
+        if isinstance(stop, dict) and stop.get("pickup"):
+            pickup = stop
+            break
+    if pickup is None:
+        return None
+    raw = pickup.get("appointment_date")
+    if not raw:
+        return None
+    text = str(raw).strip()
+    tzname = str(pickup.get("appointment_timezone") or "").strip()
+    parsed = parse_datetime(text)
+    if parsed is None:
+        return parse_date(text[:10])
+    if parsed.tzinfo is None:
+        if tzname:
+            try:
+                parsed = parsed.replace(tzinfo=ZoneInfo(tzname))
+            except ZoneInfoNotFoundError:
+                parsed = timezone.make_aware(parsed, timezone.utc)
+        else:
+            return parsed.date()
+    if tzname:
+        try:
+            return parsed.astimezone(ZoneInfo(tzname)).date()
+        except ZoneInfoNotFoundError:
+            pass
+    return parsed.date()
 
 
 def assigned_truck_ids_from_stops(stops: Any) -> list[str]:
@@ -202,6 +241,7 @@ def trip_defaults_from_item(item: dict[str, Any], *, store_raw: bool) -> dict[st
         "schedule_date": _dt(item.get("schedule_date")),
         "delivery_date": _dt(item.get("delivery_date")),
         "qm_created_at": _dt(item.get("created_at")),
+        "first_pickup_local_date": first_pickup_local_date_from_stops(stops),
     }
     if store_raw:
         defaults["raw"] = item

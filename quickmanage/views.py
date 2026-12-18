@@ -14,6 +14,7 @@ from .client import (
     QuickManageCredentials,
 )
 from .companies import normalize_company_slug
+from .context_processors import sync_stamp_value
 from .models import QuickManageCompany
 
 
@@ -27,6 +28,13 @@ def _company_summary(company: QuickManageCompany) -> dict:
         "env_client_id_key": company.env_client_id_key,
         "env_client_secret_key": company.env_client_secret_key,
     }
+
+
+@superuser_required
+@require_GET
+def last_sync_stamp(request: HttpRequest) -> JsonResponse:
+    """Tiny auth-only stamp so TV pages can reload when cron sync finishes."""
+    return JsonResponse({"last_sync_at": sync_stamp_value()})
 
 
 @superuser_required

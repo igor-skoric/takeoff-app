@@ -1,4 +1,4 @@
-{% load humanize %}
+{% load humanize static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -88,7 +88,7 @@
     td.rank { color: #b79adf; font-weight: 750; }
     td.name {
       font-weight: 750;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.03em;
       text-transform: uppercase;
     }
     tbody tr { background: var(--row); }
@@ -116,14 +116,14 @@
     }
   </style>
 </head>
-<body>
+<body data-sync-stamp="{{ last_sync_stamp|default:'' }}">
   <div class="stage{% if rotate %} r{{ rotate }}{% endif %}" id="tv-stage" data-rotate="{{ rotate|default:0 }}">
     {% if rows %}
     <div class="board">
       <table id="dispatcher-table" data-count="{{ dispatcher_count }}">
         <colgroup>
           <col style="width:4.2%">
-          <col style="width:22%">
+          <col style="width:16%">
           <col style="width:12%">
           <col style="width:8%">
           <col style="width:13%">
@@ -147,7 +147,7 @@
           {% for r in rows %}
           <tr>
             <td class="rank">{{ forloop.counter }}</td>
-            <td class="name" title="{{ r.name|default:'' }}">{{ r.name|default:"—"|upper }}</td>
+            <td class="name" title="{{ r.name|default:'' }}">{{ r.first_name|default:r.name|default:"—"|upper }}</td>
             <td class="gross">${{ r.gross|floatformat:0|intcomma }}</td>
             <td class="rpm">{% if r.rpm != None %}{{ r.rpm|floatformat:2 }}{% else %}—{% endif %}</td>
             <td>${{ r.assignees_rate|floatformat:0|intcomma }}</td>
@@ -177,30 +177,20 @@
         var avail = Math.max(80, h - head - 10);
         var rowH = Math.max(14, Math.floor(avail / n));
         var font = Math.max(9, Math.min(22, Math.floor(rowH * 0.48)));
+        var nameFont = Math.max(12, Math.min(28, Math.floor(rowH * 0.62)));
         table.style.fontSize = font + "px";
         var rows = table.tBodies[0] ? table.tBodies[0].rows : [];
         for (var i = 0; i < rows.length; i++) {
           rows[i].style.height = rowH + "px";
+          var nameCell = rows[i].querySelector("td.name");
+          if (nameCell) nameCell.style.fontSize = nameFont + "px";
         }
         if (table.tHead) table.tHead.style.fontSize = Math.max(8, Math.floor(font * 0.72)) + "px";
       }
       fit();
       window.addEventListener("resize", fit);
-
-      var sec = {{ refresh_sec }};
-      setTimeout(function () {
-        if (!document.hidden) {
-          window.location.reload();
-        } else {
-          document.addEventListener("visibilitychange", function once() {
-            if (!document.hidden) {
-              document.removeEventListener("visibilitychange", once);
-              window.location.reload();
-            }
-          });
-        }
-      }, sec * 1000);
     })();
   </script>
+  <script src="{% static 'js/tv-refresh.js' %}" data-poll-ms="15000" data-fallback-sec="{{ refresh_sec }}"></script>
 </body>
 </html>

@@ -2,6 +2,9 @@
 {% load humanize %}
 {% block title %}Dispatcher stats — Takeoff{% endblock %}
 {% block content %}
+  <style>
+    td.disp-name { font-size: 1.08rem; font-weight: 650; }
+  </style>
   <h1 style="margin:0 0 0.35rem; font-size:1.35rem;">Dispatcher analytics</h1>
   <p class="muted">
     {% if unified %}
@@ -11,10 +14,10 @@
     {% endif %}
     · Period: <strong>{{ period_label }}</strong>
     ({{ trip_total }} trips in range · {{ rows|length }} dispatchers shown).
-    Filter uses <code>schedule_date</code> (Europe/Belgrade).
+    Filter uses first pickup appointment local date (week = Mon–Sun, Europe/Belgrade).
     Gross = After Magic + Magic (QM UI); After Magic = Σ assignees_rate + Σ accessorials_total on delivered trips; Magic = Σ service_fee on trips with an assigned truck; Loaded = Σ stops.distance; Empty = Σ stops.deadhead; Total miles = Loaded + Empty; RPM = Gross / Total miles; GPU = Gross / distinct drivers; DRPM = After Magic / Total miles.
-    · <a href="{% url 'dispatcher-analytics-tv' %}?period={% if period and period != 'all' %}{{ period }}{% else %}this_week{% endif %}&sort={{ sort }}">TV wall →</a>
-    · <a href="{% url 'dispatcher-analytics-tv-table' %}?period={% if period and period != 'all' %}{{ period }}{% else %}this_week{% endif %}&sort={{ sort }}">TV table →</a>
+    · <a href="{% url 'dispatcher-analytics-tv' %}?period={% if period and period != 'all' %}{{ period }}{% else %}this_week{% endif %}&sort=rpm">TV wall →</a>
+    · <a href="{% url 'dispatcher-analytics-tv-table' %}?period={% if period and period != 'all' %}{{ period }}{% else %}this_week{% endif %}&sort=rpm&rotate=90">TV table →</a>
   </p>
   <p class="muted" style="max-width:52rem;">{{ match_rule }}</p>
 
@@ -153,7 +156,7 @@
         {% for r in rows %}
         <tr>
           <td class="num muted">{{ forloop.counter }}</td>
-          <td>{{ r.name|default:"—" }}</td>
+          <td class="disp-name" title="{{ r.name|default:'' }}">{{ r.first_name|default:r.name|default:"—" }}</td>
           <td class="num">{{ r.trip_count|intcomma }}</td>
           <td class="num">${{ r.gross|floatformat:0|intcomma }}</td>
           <td class="num">${{ r.assignees_rate|floatformat:0|intcomma }}</td>

@@ -327,8 +327,8 @@
         <a class="{% if url_name == 'entity-list' and nav_entity == 'trailers' or path == '/browse/trailers/' %}active{% endif %}" href="{% url 'entity-list' 'trailers' %}{% if company_slug %}?company={{ company_slug }}{% endif %}">Trailers</a>
         <div class="group">Tools</div>
         <a class="{% if url_name == 'quickmanage-sync' %}active{% endif %}" href="{% url 'quickmanage-sync' %}?next={% if request.get_full_path %}{{ request.get_full_path|urlencode }}{% else %}/analytics/dispatchers/{% endif %}">Sync page</a>
-        <a href="{% url 'dispatcher-analytics-tv' %}?period=this_week">TV wall</a>
-        <a href="{% url 'dispatcher-analytics-tv-table' %}?period=this_week">TV table</a>
+        <a href="{% url 'dispatcher-analytics-tv' %}?period=this_week&sort=rpm">TV wall</a>
+        <a href="{% url 'dispatcher-analytics-tv-table' %}?period=this_week&sort=rpm&rotate=90">TV table</a>
         <a href="{% url 'quickmanage-status' %}">QM status</a>
         <a href="/admin/">Admin</a>
       </nav>

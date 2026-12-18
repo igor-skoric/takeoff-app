@@ -14,7 +14,7 @@
     <label>Password
       <input type="password" name="password" required>
     </label>
-    <input type="hidden" name="next" value="{{ next|default:'/trips/' }}">
+    <input type="hidden" name="next" value="{{ next|default:'/' }}">
     <button type="submit">Sign in</button>
   </form>
 {% endblock %}

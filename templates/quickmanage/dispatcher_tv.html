@@ -1,4 +1,4 @@
-{% load humanize %}
+{% load humanize static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -91,12 +91,12 @@
       margin: 0;
       flex: 1 1 auto;
       min-width: 0;
-      font-size: clamp(0.52rem, 0.82vw, 0.78rem);
+      font-size: clamp(0.82rem, 1.28vw, 1.22rem);
       font-weight: 750;
       color: var(--ink);
-      letter-spacing: 0.05em;
+      letter-spacing: 0.03em;
       text-transform: uppercase;
-      line-height: 1.15;
+      line-height: 1.1;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -195,7 +195,7 @@
     }
   </style>
 </head>
-<body>
+<body data-sync-stamp="{{ last_sync_stamp|default:'' }}">
   {% if rows %}
   <div class="board-wrap">
     <div class="board" id="dispatcher-board" data-count="{{ dispatcher_count }}">
@@ -203,7 +203,7 @@
       <article class="card">
         <div class="card-head">
           <span class="card-rank">#{{ forloop.counter }}</span>
-          <h2 class="card-name" title="{{ r.name|default:'' }}">{{ r.name|default:"—"|upper }}</h2>
+          <h2 class="card-name" title="{{ r.name|default:'' }}">{{ r.first_name|default:r.name|default:"—"|upper }}</h2>
         </div>
         <div class="hero">
           <span class="hero-gross">${{ r.gross|floatformat:0|intcomma }}</span>
@@ -262,21 +262,8 @@
 
       layout();
       window.addEventListener("resize", layout);
-
-      var sec = {{ refresh_sec }};
-      setTimeout(function () {
-        if (!document.hidden) {
-          window.location.reload();
-        } else {
-          document.addEventListener("visibilitychange", function once() {
-            if (!document.hidden) {
-              document.removeEventListener("visibilitychange", once);
-              window.location.reload();
-            }
-          });
-        }
-      }, sec * 1000);
     })();
   </script>
+  <script src="{% static 'js/tv-refresh.js' %}" data-poll-ms="15000" data-fallback-sec="{{ refresh_sec }}"></script>
 </body>
 </html>

@@ -295,15 +295,25 @@ def dispatcher_analytics(request: HttpRequest) -> HttpResponse:
     )
 
 
-def _tv_rotate_deg(raw: str | None) -> int:
+def _tv_rotate_deg(raw: str | None, *, default: int = 0) -> int:
+    if raw is None or str(raw).strip() == "":
+        return default if default in {0, 90, 180, 270} else 0
     try:
-        deg = int((raw or "0").strip())
+        deg = int(str(raw).strip())
     except ValueError:
-        return 0
-    return deg if deg in {90, 180, 270} else 0
+        return default if default in {0, 90, 180, 270} else 0
+    return deg if deg in {0, 90, 180, 270} else (
+        default if default in {0, 90, 180, 270} else 0
+    )
 
 
-def _dispatcher_tv_context(request: HttpRequest, *, include_rotate: bool = False) -> dict:
+def _dispatcher_tv_context(
+    request: HttpRequest,
+    *,
+    include_rotate: bool = False,
+    default_sort: str = "rpm",
+    default_rotate: int = 0,
+) -> dict:
     """Shared TV filters: DISPATCH roles via dispatcher_stats, this_week default."""
     raw = (request.GET.get("company") or "").strip()
     period_raw = (request.GET.get("period") or "this_week").strip().lower()
@@ -336,8 +346,9 @@ def _dispatcher_tv_context(request: HttpRequest, *, include_rotate: bool = False
             company, date_from=date_from, date_to=date_to
         )
 
-    sort_raw = (request.GET.get("sort") or "gross").strip().lower()
-    sort = sort_raw if sort_raw in {"gross", "rpm"} else "gross"
+    fallback_sort = default_sort if default_sort in {"gross", "rpm"} else "rpm"
+    sort_raw = (request.GET.get("sort") or fallback_sort).strip().lower()
+    sort = sort_raw if sort_raw in {"gross", "rpm"} else fallback_sort
     direction = (request.GET.get("dir") or "desc").strip().lower()
     if direction not in {"asc", "desc"}:
         direction = "desc"
@@ -357,7 +368,11 @@ def _dispatcher_tv_context(request: HttpRequest, *, include_rotate: bool = False
     except ValueError:
         refresh_sec = 300
 
-    rotate = _tv_rotate_deg(request.GET.get("rotate")) if include_rotate else 0
+    rotate = (
+        _tv_rotate_deg(request.GET.get("rotate"), default=default_rotate)
+        if include_rotate
+        else 0
+    )
 
     from urllib.parse import urlencode
 
@@ -368,13 +383,13 @@ def _dispatcher_tv_context(request: HttpRequest, *, include_rotate: bool = False
         qs_params["period"] = period
     elif period == "this_week":
         qs_params["period"] = "this_week"
-    if sort != "gross":
+    if sort != fallback_sort:
         qs_params["sort"] = sort
     if direction != "desc":
         qs_params["dir"] = direction
     if refresh_sec != 300:
         qs_params["refresh"] = str(refresh_sec)
-    if include_rotate and rotate:
+    if include_rotate and rotate != default_rotate:
         qs_params["rotate"] = str(rotate)
     querystring = urlencode(qs_params)
 
@@ -402,12 +417,12 @@ def dispatcher_analytics_tv(request: HttpRequest) -> HttpResponse:
 
     Auth: login_required (default). For unattended TV walls without a session,
     a shared token/query gate can be added later if needed.
-    Defaults: period=this_week, sort=gross desc. Auto-refresh every 5 minutes.
+    Defaults: period=this_week, sort=rpm desc. Auto-refresh every 5 minutes.
     """
     return render(
         request,
         "quickmanage/dispatcher_tv.html",
-        _dispatcher_tv_context(request),
+        _dispatcher_tv_context(request, default_sort="rpm"),
     )
 
 
@@ -417,11 +432,16 @@ def dispatcher_analytics_tv_table(request: HttpRequest) -> HttpResponse:
     """
     TV / kiosk table: all dispatchers ranked 1..n.
 
-    Same filters/metrics as the card TV. Optional ?rotate=90|180|270 for a
-    physically rotated display. No sidebar/header.
+    Same filters/metrics as the card TV. Defaults: sort=rpm desc, rotate=90.
+    Optional ?rotate=0|90|180|270. No sidebar/header.
     """
     return render(
         request,
         "quickmanage/dispatcher_tv_table.html",
-        _dispatcher_tv_context(request, include_rotate=True),
+        _dispatcher_tv_context(
+            request,
+            include_rotate=True,
+            default_sort="rpm",
+            default_rotate=90,
+        ),
     )

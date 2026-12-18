@@ -12,22 +12,27 @@ if not SECRET_KEY or SECRET_KEY.startswith("django-insecure-"):  # noqa: F405
         "SECRET_KEY must be set to a non-placeholder value when DJANGO_ENV=prod."
     )
 
-_PROD_HOST = "ifta.rs.itbranch.rs"
-if not ALLOWED_HOSTS:  # noqa: F405
-    ALLOWED_HOSTS = [_PROD_HOST]
-elif _PROD_HOST not in ALLOWED_HOSTS:  # noqa: F405
-    ALLOWED_HOSTS = list(ALLOWED_HOSTS) + [_PROD_HOST]  # noqa: F405
+_PROD_HOSTS = (
+    "ifta.rs.itbranch.rs",
+    "takeoffapp.itbranch.rs",
+)
+ALLOWED_HOSTS = list(ALLOWED_HOSTS)  # noqa: F405
+for _host in _PROD_HOSTS:
+    if _host not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(_host)
 
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
 SESSION_COOKIE_HTTPONLY = True
+_PROD_ORIGINS = [f"https://{host}" for host in _PROD_HOSTS]
 CSRF_TRUSTED_ORIGINS = env.list(
     "CSRF_TRUSTED_ORIGINS",
-    default=[f"https://{_PROD_HOST}"],
+    default=list(_PROD_ORIGINS),
 )
-if f"https://{_PROD_HOST}" not in CSRF_TRUSTED_ORIGINS:
-    CSRF_TRUSTED_ORIGINS = list(CSRF_TRUSTED_ORIGINS) + [f"https://{_PROD_HOST}"]
+for _origin in _PROD_ORIGINS:
+    if _origin not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS = list(CSRF_TRUSTED_ORIGINS) + [_origin]
 SECURE_SSL_REDIRECT = env.bool("SECURE_SSL_REDIRECT", default=False)
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = "same-origin"

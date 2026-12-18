@@ -197,7 +197,7 @@ def resolve_analytics_period(
     today: date | None = None,
 ) -> dict[str, Any]:
     """
-    Resolve UI period → inclusive local-date bounds for schedule_date filtering.
+    Resolve UI period → inclusive local-date bounds for first-pickup filtering.
 
     Presets use Django TIME_ZONE (Europe/Belgrade). Week = Monday–Sunday.
     """
@@ -251,16 +251,13 @@ def resolve_analytics_period(
 
 
 def apply_trip_period_filter(qs, date_from: date | None, date_to: date | None):
-    """Filter trips by schedule_date (date portion); coalesce to delivery/created if null."""
+    """Filter trips by first pickup appointment local date (inclusive)."""
     if date_from is None and date_to is None:
         return qs
-    qs = qs.annotate(
-        _period_date=Coalesce("schedule_date", "delivery_date", "qm_created_at")
-    )
     if date_from is not None:
-        qs = qs.filter(_period_date__date__gte=date_from)
+        qs = qs.filter(first_pickup_local_date__gte=date_from)
     if date_to is not None:
-        qs = qs.filter(_period_date__date__lte=date_to)
+        qs = qs.filter(first_pickup_local_date__lte=date_to)
     return qs
 
 
@@ -336,6 +333,15 @@ def _norm_role(value: str) -> str:
     return (value or "").strip().upper()
 
 
+def _display_first_name(first_name: str, full_name: str) -> str:
+    """Stats/TV label: first name only, falling back to the first token."""
+    first = (first_name or "").strip()
+    if first:
+        return first
+    parts = (full_name or "").strip().split()
+    return parts[0] if parts else ""
+
+
 def is_dispatcher_role(role: str) -> bool:
     return _norm_role(role) in DISPATCHER_ROLES
 
@@ -367,12 +373,20 @@ def _dispatcher_identity_index():
             continue
         find(u.qm_id)
         name = f"{u.first_name} {u.last_name}".strip()
+        first = (u.first_name or "").strip()
         info = meta.setdefault(
             u.qm_id,
-            {"name": name, "email": (u.email or "").strip(), "match": "qm_id"},
+            {
+                "name": name,
+                "first_name": first,
+                "email": (u.email or "").strip(),
+                "match": "qm_id",
+            },
         )
         if name and not info["name"]:
             info["name"] = name
+        if first and not info.get("first_name"):
+            info["first_name"] = first
         if u.email and not info["email"]:
             info["email"] = u.email.strip()
 
@@ -390,6 +404,7 @@ def _dispatcher_identity_index():
                     root,
                     {
                         "name": name,
+                        "first_name": first,
                         "email": (u.email or "").strip(),
                         "match": "name_email",
                     },
@@ -397,6 +412,8 @@ def _dispatcher_identity_index():
                 dst["match"] = "name_email"
                 if name and not dst.get("name"):
                     dst["name"] = name
+                if first and not dst.get("first_name"):
+                    dst["first_name"] = first
                 if u.email and not dst.get("email"):
                     dst["email"] = u.email.strip()
             else:
@@ -449,7 +466,7 @@ def unified_dispatcher_stats(
     """
     Aggregate trips by merged dispatcher identity across companies (or one).
 
-    Optional date_from/date_to filter on schedule_date (local date, inclusive).
+    Optional date_from/date_to filter on first pickup appointment local date (inclusive).
     Each row: identity_key, name, email, match, trip_count, gross, miles, rpm,
     qm_ids, companies, by_company[{company, trip_count, gross, miles, rpm}].
     """
@@ -470,9 +487,14 @@ def unified_dispatcher_stats(
             # Prefer non-empty name/email from any member
             for mid in members:
                 src = meta.get(mid) or {}
-                dst = meta.setdefault(root, {"name": "", "email": "", "match": "name_email"})
+                dst = meta.setdefault(
+                    root,
+                    {"name": "", "first_name": "", "email": "", "match": "name_email"},
+                )
                 if src.get("name") and not dst.get("name"):
                     dst["name"] = src["name"]
+                if src.get("first_name") and not dst.get("first_name"):
+                    dst["first_name"] = src["first_name"]
                 if src.get("email") and not dst.get("email"):
                     dst["email"] = src["email"]
 
@@ -538,10 +560,12 @@ def unified_dispatcher_stats(
             trip_name = (
                 f"{row['booked_by_first_name']} {row['booked_by_last_name']}"
             ).strip()
+            trip_first = (row["booked_by_first_name"] or "").strip()
             bucket = {
                 "identity_key": identity,
                 "booked_by_id": identity if not identity.startswith(("ne:", "name:")) else bid,
                 "name": root_meta.get("name") or trip_name,
+                "first_name": root_meta.get("first_name") or trip_first,
                 "email": root_meta.get("email") or email,
                 "match": match,
                 "qm_ids": set(),
@@ -565,6 +589,8 @@ def unified_dispatcher_stats(
             bucket["name"] = (
                 f"{row['booked_by_first_name']} {row['booked_by_last_name']}"
             ).strip()
+        if not bucket.get("first_name"):
+            bucket["first_name"] = (row["booked_by_first_name"] or "").strip()
 
         coslug = row["company__slug"]
         comp = bucket["by_company"].get(coslug)
@@ -674,6 +700,9 @@ def unified_dispatcher_stats(
                 "identity_key": bucket["identity_key"],
                 "booked_by_id": bucket["booked_by_id"],
                 "name": bucket["name"],
+                "first_name": _display_first_name(
+                    bucket.get("first_name") or "", bucket.get("name") or ""
+                ),
                 "email": bucket["email"],
                 "match": bucket["match"],
                 "qm_ids": sorted(bucket["qm_ids"]),
@@ -720,7 +749,7 @@ def dispatcher_stats(
 
     - company set → filter that company (still merges identity within it)
     - company None → all companies, unified identity
-    - optional inclusive schedule_date bounds
+    - optional inclusive first-pickup local-date bounds
     Returns (company_or_None, rows).
     """
     company_obj: QuickManageCompany | None

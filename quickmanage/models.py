@@ -176,6 +176,11 @@ class Trip(models.Model):
     schedule_date = models.DateTimeField(null=True, blank=True)
     delivery_date = models.DateTimeField(null=True, blank=True)
     qm_created_at = models.DateTimeField(null=True, blank=True)
+    first_pickup_local_date = models.DateField(
+        null=True,
+        blank=True,
+        help_text="Local date of the first pickup stop appointment.",
+    )
 
     raw = models.JSONField(
         null=True,
@@ -197,6 +202,7 @@ class Trip(models.Model):
             models.Index(fields=["company", "status"]),
             models.Index(fields=["company", "booked_by_id"]),
             models.Index(fields=["company", "schedule_date"]),
+            models.Index(fields=["first_pickup_local_date"]),
         ]
 
     def __str__(self) -> str:

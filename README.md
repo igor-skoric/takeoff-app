@@ -98,7 +98,7 @@ Optional fallback (ignore when using the six `QM_*` pairs): `QUICKMANAGE_CLIENT_
 
 1. Python App (Passenger) → `passenger_wsgi.py` or `config/wsgi.py`.
 2. Install `requirements.txt`.
-3. Set `DJANGO_ENV=prod`, `SECRET_KEY`, and all `QM_<SLUG>_*` on the host (or a non-git `.env`). Prod defaults: `ALLOWED_HOSTS=ifta.rs.itbranch.rs`, `CSRF_TRUSTED_ORIGINS=https://ifta.rs.itbranch.rs`. SQLite may stay (`DATABASE_URL` empty).
+3. Set `DJANGO_ENV=prod`, `SECRET_KEY`, and all `QM_<SLUG>_*` on the host (or a non-git `.env`). Prod always allows `ifta.rs.itbranch.rs` and `takeoffapp.itbranch.rs`, with CSRF origins `https://ifta.rs.itbranch.rs` and `https://takeoffapp.itbranch.rs`. SQLite may stay (`DATABASE_URL` empty).
 4. `migrate` + `qm_seed_companies` + `collectstatic`. Map `/static/` to `staticfiles/` (Passenger does not serve Django static by itself).
 
 Do not commit `.env` or `db.sqlite3`.

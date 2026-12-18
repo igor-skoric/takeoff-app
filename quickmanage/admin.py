@@ -50,6 +50,7 @@ class TripAdmin(admin.ModelAdmin):
         "total_distance",
         "booked_by_display",
         "schedule_date",
+        "first_pickup_local_date",
     )
     list_filter = ("company", "status")
     search_fields = ("qm_trip_id", "ref_number", "booked_by_id")
